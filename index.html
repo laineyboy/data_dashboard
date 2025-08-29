@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据门户统一仪表板</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- 主标题和操作区 -->
+        <div class="main-header">
+            <h1><i class="fas fa-chart-line"></i> 数据门户统一仪表板</h1>
+            <div class="header-actions">
+                <button class="btn-refresh" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+                <button class="btn-export" onclick="exportData()">
+                    <i class="fas fa-download"></i> 导出
+                </button>
+                <div class="time-range">
+                    <input type="date" id="startDate" value="2024-01-01">
+                    <span>至</span>
+                    <input type="date" id="endDate" value="2024-12-31">
+                </div>
+            </div>
+        </div>
+
+        <!-- 标签导航 -->
+        <div class="tab-navigation">
+            <button class="tab-btn active" data-tab="asset">数据资产</button>
+            <button class="tab-btn" data-tab="development">数据开发</button>
+            <button class="tab-btn" data-tab="quality">数据质量</button>
+            <button class="tab-btn" data-tab="integration">数据集成</button>
+            <button class="tab-btn" data-tab="service">数据服务</button>
+            <button class="tab-btn" data-tab="standard">数据标准</button>
+        </div>
+
+        <!-- 数据资产仪表板 -->
+        <div class="tab-content active" id="asset">
+            <div class="overview-cards">
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-database"></i></div>
+                    <div class="card-content">
+                        <h3>数据表总数</h3>
+                        <div class="card-value">1,234</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +5.2%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-chart-bar"></i></div>
+                    <div class="card-content">
+                        <h3>数据量(GB)</h3>
+                        <div class="card-value">45.6</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +12.3%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-columns"></i></div>
+                    <div class="card-content">
+                        <h3>字段总数</h3>
+                        <div class="card-value">8,765</div>
+                        <div class="card-trend"><i class="fas fa-arrow-down"></i> -2.1%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-tags"></i></div>
+                    <div class="card-content">
+                        <h3>主题域数量</h3>
+                        <div class="card-value">23</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +8.7%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>数据分类分布</h2>
+                    <div class="section-actions">
+                        <button class="btn-import" onclick="importData('asset-classification')">
+                            <i class="fas fa-upload"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="assetClassificationChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>主题域资产排行</h2>
+                    <div class="section-actions">
+                        <select class="metric-filter" onchange="updateAssetRanking(this.value)">
+                            <option value="tables">按表数量</option>
+                            <option value="data">按数据量</option>
+                            <option value="columns">按字段数</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="assetRankingChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据开发仪表板 -->
+        <div class="tab-content" id="development">
+            <div class="overview-cards">
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-code"></i></div>
+                    <div class="card-content">
+                        <h3>脚本总数</h3>
+                        <div class="card-value">456</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +3.4%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-tasks"></i></div>
+                    <div class="card-content">
+                        <h3>作业总数</h3>
+                        <div class="card-value">789</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +7.8%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-play"></i></div>
+                    <div class="card-content">
+                        <h3>运行中作业</h3>
+                        <div class="card-value">23</div>
+                        <div class="card-trend"><i class="fas fa-arrow-down"></i> -1.2%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="card-content">
+                        <h3>成功率</h3>
+                        <div class="card-value">95.6%</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +2.3%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>脚本分类分布</h2>
+                    <div class="section-actions">
+                        <button class="btn-import" onclick="importData('dev-scripts')">
+                            <i class="fas fa-upload"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="scriptDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>作业运行趋势</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="jobTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据质量仪表板 -->
+        <div class="tab-content" id="quality">
+            <div class="overview-cards">
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-shield-alt"></i></div>
+                    <div class="card-content">
+                        <h3>质量规则总数</h3>
+                        <div class="card-value">234</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +4.5%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="card-content">
+                        <h3>异常记录数</h3>
+                        <div class="card-value">1,567</div>
+                        <div class="card-trend"><i class="fas fa-arrow-down"></i> -8.9%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-percentage"></i></div>
+                    <div class="card-content">
+                        <h3>数据质量得分</h3>
+                        <div class="card-value">87.5</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +1.8%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-check"></i></div>
+                    <div class="card-content">
+                        <h3>规则执行率</h3>
+                        <div class="card-value">98.2%</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +0.5%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>质量规则分类</h2>
+                    <div class="section-actions">
+                        <button class="btn-import" onclick="importData('quality-rules')">
+                            <i class="fas fa-upload"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="qualityRulesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>数据质量评分详情</h2>
+                </div>
+                <div class="quality-score-container">
+                    <div class="score-gauge">
+                        <canvas id="qualityScoreGauge"></canvas>
+                    </div>
+                    <div class="score-details">
+                        <div class="score-item">
+                            <span class="score-label">完整性</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: 92%"></div>
+                            </div>
+                            <span class="score-value">92%</span>
+                        </div>
+                        <div class="score-item">
+                            <span class="score-label">准确性</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: 85%"></div>
+                            </div>
+                            <span class="score-value">85%</span>
+                        </div>
+                        <div class="score-item">
+                            <span class="score-label">一致性</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: 88%"></div>
+                            </div>
+                            <span class="score-value">88%</span>
+                        </div>
+                        <div class="score-item">
+                            <span class="score-label">及时性</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: 90%"></div>
+                            </div>
+                            <span class="score-value">90%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据集成仪表板 -->
+        <div class="tab-content" id="integration">
+            <div class="overview-cards">
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-database"></i></div>
+                    <div class="card-content">
+                        <h3>总行数(万)</h3>
+                        <div class="card-value">2,345</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +15.6%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-hdd"></i></div>
+                    <div class="card-content">
+                        <h3>总容量(GB)</h3>
+                        <div class="card-value">567.8</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +22.1%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-plus"></i></div>
+                    <div class="card-content">
+                        <h3>今日新增行数</h3>
+                        <div class="card-value">12,456</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +8.3%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-server"></i></div>
+                    <div class="card-content">
+                        <h3>接入系统数</h3>
+                        <div class="card-value">45</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +6.7%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>数据类型分布</h2>
+                    <div class="section-actions">
+                        <button class="btn-import" onclick="importData('integration-types')">
+                            <i class="fas fa-upload"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="integrationTypesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>集成任务运行状态</h2>
+                </div>
+                <div class="task-status-container">
+                    <div class="status-cards">
+                        <div class="status-card running">
+                            <div class="status-icon"><i class="fas fa-play"></i></div>
+                            <div class="status-info">
+                                <div class="status-label">运行中</div>
+                                <div class="status-value">12</div>
+                            </div>
+                        </div>
+                        <div class="status-card success">
+                            <div class="status-icon"><i class="fas fa-check"></i></div>
+                            <div class="status-info">
+                                <div class="status-label">成功</div>
+                                <div class="status-value">234</div>
+                            </div>
+                        </div>
+                        <div class="status-card failed">
+                            <div class="status-icon"><i class="fas fa-times"></i></div>
+                            <div class="status-info">
+                                <div class="status-label">失败</div>
+                                <div class="status-value">8</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据服务仪表板 -->
+        <div class="tab-content" id="service">
+            <div class="overview-cards">
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-plug"></i></div>
+                    <div class="card-content">
+                        <h3>API总数</h3>
+                        <div class="card-value">156</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +12.5%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-phone"></i></div>
+                    <div class="card-content">
+                        <h3>今日调用次数</h3>
+                        <div class="card-value">45,678</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +18.9%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-exclamation-circle"></i></div>
+                    <div class="card-content">
+                        <h3>今日失败次数</h3>
+                        <div class="card-value">234</div>
+                        <div class="card-trend"><i class="fas fa-arrow-down"></i> -5.6%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="card-content">
+                        <h3>累计调用次数</h3>
+                        <div class="card-value">2.3M</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +25.4%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>API调用趋势</h2>
+                    <div class="section-actions">
+                        <button class="btn-import" onclick="importData('service-calls')">
+                            <i class="fas fa-upload"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="serviceCallsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>API调用排行</h2>
+                </div>
+                <div class="api-ranking-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>API名称</th>
+                                <th>调用次数</th>
+                                <th>平均响应时间(ms)</th>
+                                <th>成功率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="apiRankingTableBody">
+                            <!-- 数据将通过JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据标准仪表板 -->
+        <div class="tab-content" id="standard">
+            <div class="overview-cards">
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-book"></i></div>
+                    <div class="card-content">
+                        <h3>标准总数</h3>
+                        <div class="card-value">89</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +3.5%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-archive"></i></div>
+                    <div class="card-content">
+                        <h3>已废弃</h3>
+                        <div class="card-value">12</div>
+                        <div class="card-trend"><i class="fas fa-arrow-down"></i> -2.1%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-plus-circle"></i></div>
+                    <div class="card-content">
+                        <h3>本月新增</h3>
+                        <div class="card-value">5</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +25.0%</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon"><i class="fas fa-edit"></i></div>
+                    <div class="card-content">
+                        <h3>本月修订</h3>
+                        <div class="card-value">8</div>
+                        <div class="card-trend"><i class="fas fa-arrow-up"></i> +14.3%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>标准类型分布</h2>
+                    <div class="section-actions">
+                        <button class="btn-import" onclick="importData('standard-types')">
+                            <i class="fas fa-upload"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="standardTypesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <div class="section-header">
+                    <h2>标准引用排行</h2>
+                </div>
+                <div class="standard-ranking-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>标准名称</th>
+                                <th>引用次数</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="standardRankingTableBody">
+                            <!-- 数据将通过JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据导入模态框 -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>数据导入</h3>
+                <span class="close" onclick="closeImportModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="import-options">
+                    <div class="import-option" onclick="selectImportType('file')">
+                        <i class="fas fa-file-upload"></i>
+                        <span>上传文件</span>
+                        <small>支持Excel(.xlsx)和CSV(.csv)格式</small>
+                    </div>
+                    <div class="import-option" onclick="selectImportType('manual')">
+                        <i class="fas fa-keyboard"></i>
+                        <span>手动输入</span>
+                        <small>直接在表格中输入数据</small>
+                    </div>
+                </div>
+                <div id="fileImportArea" class="import-area" style="display: none;">
+                    <input type="file" id="fileInput" accept=".xlsx,.csv" onchange="handleFileSelect(event)">
+                    <div class="file-drop-zone" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>点击选择文件或拖拽文件到此处</p>
+                        <small>支持 .xlsx 和 .csv 格式</small>
+                    </div>
+                </div>
+                <div id="manualImportArea" class="import-area" style="display: none;">
+                    <div class="manual-input-table">
+                        <table id="manualInputTable">
+                            <thead>
+                                <tr>
+                                    <th>名称</th>
+                                    <th>数值</th>
+                                    <th>类型</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><input type="text" placeholder="输入名称"></td>
+                                    <td><input type="number" placeholder="输入数值"></td>
+                                    <td><select><option>类型1</option><option>类型2</option></select></td>
+                                    <td><button onclick="removeRow(this)"><i class="fas fa-trash"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <button class="btn-add-row" onclick="addRow()"><i class="fas fa-plus"></i> 添加行</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeImportModal()">取消</button>
+                <button class="btn-confirm" onclick="confirmImport()">确认导入</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
